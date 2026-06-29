@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 	"os"
+	"log"
 )
 
 
@@ -27,6 +28,13 @@ func getBackendURL() string {
 	}
 
 	return url
+}
+
+func health(
+	w http.ResponseWriter,
+	r *http.Request,
+){
+	w.Write([]byte("simulator running"))
 }
 
 func generateSensor(i int) Sensor {
@@ -96,35 +104,74 @@ func sendSensor(sensors []Sensor){
 func main(){
 
 
-	rand.New(
-		rand.NewSource(
-			time.Now().UnixNano(),
-		),
+	http.HandleFunc(
+		"/",
+		health,
 	)
 
 
+	go func(){
 
-	ticker := time.NewTicker(
-		500 * time.Millisecond,
-	)
-
-
-
-	fmt.Println(
-		"sensor started",
-	)
+		ticker := time.NewTicker(
+			500 * time.Millisecond,
+		)
 
 
+		fmt.Println(
+			"sensor started",
+		)
 
-	for range ticker.C {
-		sensors := []Sensor{}
 
-		for i := 0; i < 5; i++ {
-			sensor := generateSensor(i + 1)
-			sensors = append(sensors, sensor)
+		for range ticker.C {
+
+
+			sensors := []Sensor{}
+
+
+			for i := 0; i < 5; i++ {
+
+
+				sensor :=
+					generateSensor(i+1)
+
+
+				sensors =
+					append(
+						sensors,
+						sensor,
+					)
+
+			}
+
+
+			sendSensor(
+				sensors,
+			)
+
 		}
 
-		sendSensor(sensors)
+
+	}()
+
+
+
+	port := os.Getenv("PORT")
+
+
+	if port == "" {
+		port = "8080"
 	}
+
+
+	log.Println(
+		"simulator port:",
+		port,
+	)
+
+
+	http.ListenAndServe(
+		":"+port,
+		nil,
+	)
 
 }
